@@ -125,6 +125,30 @@ describe('home page', () => {
     expect(zoomAt(HOME, 1000, 500, 350, layout).k).toBe(60);
   });
 
+  it('opens the sources from the bottom of the page', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ json: () => data, ok: true }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <HomePage />
+      </QueryClientProvider>,
+    );
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Sources' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /audit and expansion report/,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /ROC curves/ })).toHaveLength(1);
+  });
+
   it('shows the arc diagram once loaded and filters it', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     vi.stubGlobal(

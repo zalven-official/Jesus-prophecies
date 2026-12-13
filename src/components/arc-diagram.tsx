@@ -106,7 +106,7 @@ export function ArcDiagram({
         index < SOLO_LINES &&
         FEATURED.some(({ id }) => id === arcs[index].prophecy.id),
     );
-    drawAxis(context, counts, layout, camera, !playing);
+    drawAxis(context, counts, layout, camera);
 
     if (playing) {
       drawRipples(context, arcs, steps, timeRef.current, layout, camera);
@@ -353,7 +353,9 @@ export function ArcDiagram({
         ref={canvasRef}
         role="img"
       />
-      {playing ? null : <AmbientStars arcs={arcs} camera={cameraRef} />}
+      {playing ? null : (
+        <AmbientStars arcs={arcs} camera={cameraRef} captions={!finale} />
+      )}
       {finale ? (
         <Finale onClose={closeFinale} total={prophecies.length} />
       ) : null}

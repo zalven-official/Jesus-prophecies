@@ -8,7 +8,6 @@ import {
   NEW_TESTAMENT_START,
   TOTAL_CHAPTERS,
 } from '@/lib/arcs';
-import { SILENT_YEARS } from '@/lib/dates';
 
 export const MAX_ZOOM = 60;
 
@@ -78,8 +77,8 @@ const STRIP = 16;
 const TALLEST = 80;
 
 const TESTAMENTS = [
-  { end: NEW_TESTAMENT_START - GAP, name: 'OLD TESTAMENT', start: 0 },
-  { end: TOTAL_CHAPTERS, name: 'NEW TESTAMENT', start: NEW_TESTAMENT_START },
+  { end: NEW_TESTAMENT_START - GAP, start: 0 },
+  { end: TOTAL_CHAPTERS, start: NEW_TESTAMENT_START },
 ];
 
 /** The two shelves of books, with a bar under each cited chapter. */
@@ -88,8 +87,6 @@ export function drawAxis(
   counts: ReturnType<typeof countByChapter>,
   layout: Layout,
   camera: Camera,
-  /** The testament names, left out while the title is over them. */
-  labels = true,
 ) {
   const { base, left, scale } = layout;
   const toX = (chapter: number) =>
@@ -102,13 +99,7 @@ export function drawAxis(
   drawDivider(context, middle, top);
   context.textAlign = 'center';
 
-  if (labels) {
-    context.fillStyle = '#a3a3a3';
-    context.font = '11px system-ui, sans-serif';
-    context.fillText(`≈ ${SILENT_YEARS} years (estimated)`, middle, top + 138);
-  }
-
-  for (const { end, name, start } of TESTAMENTS) {
+  for (const { end, start } of TESTAMENTS) {
     const from = toX(start);
     const width = (end - start) * chapterWidth;
 
@@ -166,14 +157,6 @@ export function drawAxis(
         [0, 0, thickness / 2, thickness / 2],
       );
       context.fill();
-    }
-
-    if (labels) {
-      context.fillStyle = '#fff';
-      context.font = '600 12px system-ui, sans-serif';
-      context.letterSpacing = '4px';
-      context.fillText(name, from + width / 2, top + 116);
-      context.letterSpacing = '0px';
     }
   }
 }
@@ -304,7 +287,7 @@ export function drawStar(
 }
 
 /** The light at a star's head, painted once and reused. */
-function glowSprite() {
+export function glowSprite() {
   if (glow) return glow;
 
   glow = document.createElement('canvas');

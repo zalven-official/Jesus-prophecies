@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { ArcDiagram } from '@/components/arc-diagram';
 import { FilterBar } from '@/components/filter-bar';
+import { Sources } from '@/components/sources';
 import { useProphecies } from '@/hooks/use-prophecies';
 import { EMPTY_FILTERS, filterProphecies } from '@/lib/filters';
 
@@ -29,7 +30,7 @@ export function HomePage() {
   }
 
   return (
-    <div className="flex h-svh flex-col">
+    <div className="relative flex h-svh flex-col">
       <FilterBar
         filters={filters}
         onChange={(next) => {
@@ -45,6 +46,7 @@ export function HomePage() {
         playing={playing}
         prophecies={prophecies}
       />
+      <Sources />
     </div>
   );
 }

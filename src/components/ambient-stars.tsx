@@ -3,22 +3,28 @@ import { useEffect, useRef } from 'react';
 import type { Arc } from '@/lib/arcs';
 import type { Camera } from '@/lib/chart';
 
+import { drawCaptions } from '@/lib/captions';
 import { drawStar, measure } from '@/lib/chart';
 
 type AmbientStarsProps = {
   arcs: Arc[];
   camera: React.RefObject<Camera>;
+  /** Whether to write the names under the chart. */
+  captions: boolean;
 };
 
 const STARS = 5;
 const SECONDS = 3.2;
 
 /**
- * A few shooting stars that keep crossing the finished chart. They have their
- * own canvas, so the thousands of lines underneath are not redrawn.
+ * What keeps moving over the finished chart: a few shooting stars, and the
+ * names being written under it. It has its own canvas, so the thousands of
+ * lines underneath are not redrawn.
  */
-export function AmbientStars({ arcs, camera }: AmbientStarsProps) {
+export function AmbientStars({ arcs, camera, captions }: AmbientStarsProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Kept across filtering, so the names are only written once.
+  const writtenSince = useRef<null | number>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,14 +33,19 @@ export function AmbientStars({ arcs, camera }: AmbientStarsProps) {
       '(prefers-reduced-motion: reduce)',
     ).matches;
 
-    if (!canvas || !context || !arcs.length || still) return;
+    if (!canvas || !context) return;
+
+    if (!captions) writtenSince.current = null;
 
     const pick = () => arcs[Math.floor(Math.random() * arcs.length)];
-    const stars = Array.from({ length: STARS }, (_, index) => ({
-      arc: pick(),
-      // Spread out, so they do not all set off together.
-      born: performance.now() + (index / STARS) * SECONDS * 1000,
-    }));
+    const stars = Array.from(
+      { length: still || !arcs.length ? 0 : STARS },
+      (_, index) => ({
+        arc: pick(),
+        // Spread out, so they do not all set off together.
+        born: performance.now() + (index / STARS) * SECONDS * 1000,
+      }),
+    );
     let frame = 0;
 
     const step = (now: number) => {
@@ -50,6 +61,15 @@ export function AmbientStars({ arcs, camera }: AmbientStarsProps) {
 
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, layout.width, layout.height);
+
+      if (captions) {
+        writtenSince.current ??= now;
+
+        const elapsed = still ? Infinity : (now - writtenSince.current) / 1000;
+
+        drawCaptions(context, layout, camera.current, elapsed);
+      }
+
       context.globalCompositeOperation = 'lighter';
 
       for (const star of stars) {
@@ -69,7 +89,7 @@ export function AmbientStars({ arcs, camera }: AmbientStarsProps) {
     frame = requestAnimationFrame(step);
 
     return () => cancelAnimationFrame(frame);
-  }, [arcs, camera]);
+  }, [arcs, camera, captions]);
 
   return (
     <canvas
