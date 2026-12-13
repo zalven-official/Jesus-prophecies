@@ -21,6 +21,12 @@ type FilterBarProps = {
 
 const SELECTS = [
   {
+    field: null,
+    key: 'identity',
+    label: 'Who is Jesus?',
+    width: 'w-[calc(50%-0.25rem)] sm:w-44',
+  },
+  {
     field: 'prophecy_type',
     key: 'type',
     label: 'All types',
@@ -63,9 +69,12 @@ export function FilterBar({
         // An empty filter is the "All …" choice.
         const items = [
           { label, value: '' },
-          ...[...new Set(prophecies.map((prophecy) => prophecy[field]))]
-            .sort()
-            .map((option) => ({ label: option as string, value: option })),
+          // Who Jesus is comes from a picked list, not a column of the data.
+          ...(field
+            ? [...new Set(prophecies.map((prophecy) => prophecy[field]))]
+                .sort()
+                .map((option) => ({ label: option as string, value: option }))
+            : [{ label: 'Identified as God', value: 'god' }]),
         ];
 
         return (

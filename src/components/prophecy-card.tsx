@@ -1,11 +1,13 @@
 import type { Prophecy } from '@/types/prophecy';
 
 import { estimateGap } from '@/lib/dates';
+import { IDENTIFIED_AS_GOD } from '@/lib/identity';
 import { FEATURED } from '@/lib/intro';
 
 export function ProphecyCard({ prophecy }: { prophecy: Prophecy }) {
   const verse = FEATURED.find(({ id }) => id === prophecy.id);
   const gap = estimateGap(prophecy);
+  const asGod = IDENTIFIED_AS_GOD[prophecy.id];
   // These are still awaited, so the gap is only to the New Testament.
   const awaited = prophecy.category === 'Second Coming & Future Reign';
 
@@ -34,6 +36,12 @@ export function ProphecyCard({ prophecy }: { prophecy: Prophecy }) {
         <strong className="text-sky-300">Why it is a prophecy: </strong>
         {prophecy.fulfillment_explanation}
       </p>
+      {asGod ? (
+        <p className="text-sm">
+          <strong className="text-amber-300">Identified as God: </strong>
+          {asGod}
+        </p>
+      ) : null}
       {gap ? (
         <p className="border-t border-white/15 pt-2 text-sm">
           <strong>

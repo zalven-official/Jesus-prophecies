@@ -1,8 +1,11 @@
 import type { Prophecy } from '@/types/prophecy';
 
+import { IDENTIFIED_AS_GOD } from '@/lib/identity';
+
 export type Filters = {
   category: string;
   confidence: string;
+  identity: string;
   search: string;
   type: string;
 };
@@ -10,6 +13,7 @@ export type Filters = {
 export const EMPTY_FILTERS: Filters = {
   category: '',
   confidence: '',
+  identity: '',
   search: '',
   type: '',
 };
@@ -19,6 +23,7 @@ export function filterProphecies(prophecies: Prophecy[], filters: Filters) {
 
   return prophecies.filter(
     (prophecy) =>
+      (!filters.identity || prophecy.id in IDENTIFIED_AS_GOD) &&
       (!filters.type || prophecy.prophecy_type === filters.type) &&
       (!filters.category || prophecy.category === filters.category) &&
       (!filters.confidence ||

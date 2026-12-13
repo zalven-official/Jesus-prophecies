@@ -16,6 +16,8 @@ import {
 import { cameraAt, introLength } from '@/lib/camera-path';
 import { HOME, measure, zoomAt } from '@/lib/chart';
 import { estimateGap } from '@/lib/dates';
+import { EMPTY_FILTERS, filterProphecies } from '@/lib/filters';
+import { IDENTIFIED_AS_GOD } from '@/lib/identity';
 import { FEATURED, orderForIntro, schedule, SOLO_LINES } from '@/lib/intro';
 
 import data from '../../public/messianic_prophecies_with_ml.json';
@@ -116,6 +118,17 @@ describe('home page', () => {
     expect(
       estimateGap(prophecies.find((prophecy) => prophecy.id === 15)!),
     ).toEqual({ written: 720, years: 750 });
+  });
+
+  it('filters to the passages that identify Jesus as God', () => {
+    const shown = filterProphecies(data.prophecies as Prophecy[], {
+      ...EMPTY_FILTERS,
+      identity: 'god',
+    });
+
+    // Every picked id has to exist in the data.
+    expect(shown).toHaveLength(Object.keys(IDENTIFIED_AS_GOD).length);
+    expect(shown.map(({ id }) => id)).toContain(233);
   });
 
   it('keeps the zoom within its limits', () => {
