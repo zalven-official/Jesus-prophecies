@@ -41,14 +41,23 @@ bunx shadcn add button
 Tailwind CSS v4 is loaded through the Vite plugin. Shared class utilities are
 available from `@/lib/utils`.
 
+## GitHub Pages deployment
+
+The workflow in `.github/workflows/pages.yml` builds and deploys `main` to
+GitHub Pages after lint, tests, formatting, and SEO-output checks pass. It
+reads the Node and Bun pins from `.nvmrc` and `.bun-version`, and derives the
+site URL and base path from GitHub Pages so project-name casing stays correct.
+
+For the first deployment, open the repository's **Settings → Pages** and set
+**Build and deployment → Source** to **GitHub Actions**. Then push to `main`
+or run the workflow manually from the Actions tab.
+
 ## Search metadata
 
-The project is deployed under the GitHub Pages path
-`/jesus-prophecies/`. The HTML includes canonical, robots, Open Graph, and
-Twitter metadata plus `WebSite` and `WebPage` JSON-LD. Bot discovery files are
-available at `sitemap.xml` and `llms.txt` under that project path. The build
-checks the metadata, structured data, sitemap URL, bot-readable summary, social
-image dimensions, and that the homepage stays blank.
+The HTML includes canonical, robots, Open Graph, and Twitter metadata plus
+`WebSite` and `WebPage` JSON-LD. The production build derives the canonical URL,
+sitemap, `llms.txt`, app manifest, and asset base path from GitHub Pages.
+`bun run build` checks those outputs and asserts that the homepage stays blank.
 
 GitHub Pages project sites cannot provide the host-level
 `https://zalven-official.github.io/robots.txt` from this repository. A

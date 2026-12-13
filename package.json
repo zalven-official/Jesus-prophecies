@@ -10,9 +10,10 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && bun run seo:check",
+    "build": "tsc -b && vite build && bun run seo:generate && bun run seo:check",
     "preview": "vite preview",
     "seo:check": "bun scripts/check-seo.mjs",
+    "seo:generate": "bun scripts/generate-seo-assets.mjs",
     "typecheck": "tsc -b --pretty",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

@@ -4,7 +4,7 @@
 
 ## Site
 
-- [Jesus Prophecies](https://zalven-official.github.io/jesus-prophecies/): Project homepage.
+- [Jesus Prophecies](__SITE_URL__/): Project homepage.
 
 ## Reference topics
 

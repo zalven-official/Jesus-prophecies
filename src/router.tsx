@@ -6,7 +6,7 @@ import { Route as indexRoute } from './routes/index';
 const routeTree = rootRoute.addChildren([indexRoute]);
 
 export const router = createRouter({
-  basepath: '/jesus-prophecies',
+  basepath: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
   routeTree,
 });
 

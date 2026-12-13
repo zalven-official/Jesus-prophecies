@@ -1,14 +1,14 @@
 {
   "name": "Jesus Prophecies",
   "short_name": "Jesus Prophecies",
-  "start_url": "/jesus-prophecies/",
-  "scope": "/jesus-prophecies/",
+  "start_url": "__BASE_PATH__",
+  "scope": "__BASE_PATH__",
   "display": "standalone",
   "background_color": "#faf9f5",
   "theme_color": "#faf9f5",
   "icons": [
     {
-      "src": "/jesus-prophecies/jesus-prophecies.svg",
+      "src": "__BASE_PATH__jesus-prophecies.svg",
       "type": "image/svg+xml",
       "sizes": "any",
       "purpose": "any maskable"

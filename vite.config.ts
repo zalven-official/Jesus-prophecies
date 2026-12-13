@@ -9,9 +9,13 @@ export default defineConfig(({ mode }) => {
   const siteUrl = (
     env.VITE_APP_URL || 'https://zalven-official.github.io/jesus-prophecies'
   ).replace(/\/+$/, '');
+  const configuredBasePath = env.VITE_BASE_PATH ?? '/jesus-prophecies';
+  const base = configuredBasePath
+    ? `/${configuredBasePath.replace(/^\/+|\/+$/g, '')}/`
+    : '/';
 
   return {
-    base: '/jesus-prophecies/',
+    base,
     plugins: [
       react(),
       tailwindcss(),
