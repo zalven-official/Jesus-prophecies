@@ -1,10 +1,8 @@
 import { createRoute } from '@tanstack/react-router';
 
-import { Route as rootRoute } from './__root';
+import { HomePage } from '@/components/home-page';
 
-export function HomePage() {
-  return null;
-}
+import { Route as rootRoute } from './__root';
 
 export const Route = createRoute({
   component: HomePage,
