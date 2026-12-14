@@ -12,6 +12,9 @@ import {
 } from '@/components/ui/select';
 import { EMPTY_FILTERS } from '@/lib/filters';
 
+// Confidence runs from strongest to weakest; other choices are alphabetical.
+const CONFIDENCE_ORDER = ['High', 'Moderate', 'Low'];
+
 type FilterBarProps = {
   filters: Filters;
   onChange: (filters: Filters) => void;
@@ -72,7 +75,11 @@ export function FilterBar({
           // Who Jesus is comes from a picked list, not a column of the data.
           ...(field
             ? [...new Set(prophecies.map((prophecy) => prophecy[field]))]
-                .sort()
+                .sort((a, b) =>
+                  field === 'classification_confidence'
+                    ? CONFIDENCE_ORDER.indexOf(a) - CONFIDENCE_ORDER.indexOf(b)
+                    : a.localeCompare(b),
+                )
                 .map((option) => ({ label: option as string, value: option }))
             : [{ label: 'Identified as God', value: 'god' }]),
         ];
