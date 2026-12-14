@@ -190,8 +190,14 @@ describe('home page', () => {
     await user.click(screen.getByRole('combobox', { name: 'All types' }));
     await user.click(await screen.findByRole('option', { name: 'Direct' }));
 
+    const direct = prophecies.filter(
+      ({ prophecy_type }) => prophecy_type === 'Direct',
+    );
+
     expect(
-      screen.getByRole('img', { name: /214 prophecies/ }),
+      screen.getByRole('img', {
+        name: new RegExp(`${direct.length} prophecies`),
+      }),
     ).toBeInTheDocument();
   });
 });

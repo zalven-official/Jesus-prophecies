@@ -42,6 +42,21 @@ export function ProphecyCard({ prophecy }: { prophecy: Prophecy }) {
           {asGod}
         </p>
       ) : null}
+      <div className="space-y-1 border-t border-white/15 pt-2 text-xs">
+        <p className="font-bold text-rose-300">What critics say</p>
+        <ul className="space-y-1 text-neutral-300">
+          {prophecy.critical_review.objections.map(({ from, objection }) => (
+            <li key={objection}>
+              <strong className="text-neutral-100">{from}: </strong>
+              {objection}
+            </li>
+          ))}
+        </ul>
+        <p>
+          <strong className="text-emerald-300">Reply: </strong>
+          {prophecy.critical_review.response}
+        </p>
+      </div>
       {gap ? (
         <p className="border-t border-white/15 pt-2 text-sm">
           <strong>

@@ -15,10 +15,10 @@ type Featured = {
 /** The opening lines, in the order they are drawn. */
 export const FEATURED: Featured[] = [
   {
-    id: 1,
-    reference: 'Genesis 3:15',
+    id: 237,
+    reference: 'Psalm 110:1',
     verse:
-      'And I will put enmity between thee and the woman, and between thy seed and her seed; it shall bruise thy head, and thou shalt bruise his heel.',
+      'The LORD said unto my Lord, Sit thou at my right hand, until I make thine enemies thy footstool.',
   },
   {
     id: 233,
@@ -27,10 +27,10 @@ export const FEATURED: Featured[] = [
       'For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.',
   },
   {
-    id: 3,
-    reference: 'Genesis 12:3',
+    id: 103,
+    reference: 'Zechariah 9:9',
     verse:
-      'And I will bless them that bless thee, and curse him that curseth thee: and in thee shall all families of the earth be blessed.',
+      'Rejoice greatly, O daughter of Zion; shout, O daughter of Jerusalem: behold, thy King cometh unto thee: he is just, and having salvation; lowly, and riding upon an ass, and upon a colt the foal of an ass.',
   },
   {
     id: 174,
@@ -56,6 +56,12 @@ const STREAK = 1.4;
 
 /** Time to zoom out from one opening line and in to the next. */
 export const TRAVEL = 3;
+
+/**
+ * The share of its drawing time after which a line looks landed. It eases to a
+ * stop, so the last tenth is too small to see.
+ */
+export const TOUCH = 0.9;
 
 /** Starts and stops gently, with no sudden change of speed. */
 export function ease(value: number) {
@@ -130,4 +136,27 @@ function shuffle<T>(items: T[]) {
   }
 
   return result;
+}
+
+/** How far apart, in seconds, the later lines that are heard start. */
+const SOUND_GAP = 0.33;
+
+/**
+ * The lines that get a sound of their own: every opening line, then about three
+ * a second. Any more and the ear cannot tell which line it is hearing.
+ */
+export function heardLines(steps: Step[]) {
+  let last = -Infinity;
+
+  return new Set(
+    steps.flatMap(({ start }, index) => {
+      if (index >= SOLO_LINES) {
+        if (start - last < SOUND_GAP) return [];
+
+        last = start;
+      }
+
+      return [index];
+    }),
+  );
 }

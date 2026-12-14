@@ -24,6 +24,16 @@ export type ConsistencyModel = ModelScores & {
   why_not_100_percent: string;
 };
 
+export type CriticalReview = {
+  evidence_note: string;
+  fulfillment_evidence: string;
+  jewish_reading: string;
+  main_objection: string;
+  objections: { from: string; objection: string }[];
+  response: string;
+  specific_review: boolean;
+};
+
 /** A feature name and its weight. */
 export type FeatureWeight = [feature: string, weight: number];
 
@@ -99,6 +109,7 @@ export type Prophecy = {
   category: string;
   classification_basis: string;
   classification_confidence: ClassificationConfidence;
+  critical_review: CriticalReview;
   early_jewish_reception: string;
   fulfillment_explanation: string;
   id: number;

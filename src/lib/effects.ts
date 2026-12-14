@@ -2,7 +2,7 @@ import type { Arc } from '@/lib/arcs';
 import type { Camera, Layout } from '@/lib/chart';
 import type { Step } from '@/lib/intro';
 
-import { SOLO_LINES } from '@/lib/intro';
+import { SOLO_LINES, TOUCH } from '@/lib/intro';
 
 // Fixed, evenly scattered points, so the sky is the same on every frame.
 const SKY = Array.from({ length: 180 }, (_, index) => ({
@@ -20,24 +20,27 @@ export function drawRipples(
   time: number,
   { base, left, scale }: Layout,
   camera: Camera,
+  /** Lines that make a sound, so their ripples are easier to see. */
+  heard: Set<number>,
 ) {
   context.strokeStyle = '#fff';
 
   arcs.forEach((arc, index) => {
     const featured = index < SOLO_LINES;
+    const loud = heard.has(index);
     const age =
-      (time - steps[index].start - steps[index].duration) /
-      (featured ? 1.4 : 0.6);
+      (time - steps[index].start - steps[index].duration * TOUCH) /
+      (featured ? 1.4 : loud ? 1 : 0.6);
 
     if (age < 0 || age >= 1) return;
 
-    context.globalAlpha = (1 - age) * (featured ? 0.9 : 0.5);
-    context.lineWidth = featured ? 2 : 1;
+    context.globalAlpha = (1 - age) * (featured || loud ? 0.9 : 0.35);
+    context.lineWidth = featured || loud ? 2 : 1;
     context.beginPath();
     context.arc(
       (left + arc.to * scale) * camera.k + camera.x,
       base * camera.k + camera.y,
-      4 + Math.sqrt(age) * (featured ? 70 : 16),
+      4 + Math.sqrt(age) * (featured ? 70 : loud ? 36 : 16),
       Math.PI,
       Math.PI * 2,
     );

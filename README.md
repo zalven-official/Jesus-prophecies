@@ -6,12 +6,12 @@ Dec 14, 2026 · @Lands
 
 ## Summary of results
 
-The audited dataset has 405 entries (214 Direct, 191 Indirect): the 336 original entries, corrected, plus 69 new ones. All 525 Old Testament references were retrieved and read against the KJV. Hebrew (Westminster Leningrad Codex) and Greek (Rahlfs LXX) texts were compared where wording or numbering is in question.
+The audited dataset has 405 entries (212 Direct, 193 Indirect): the 336 original entries, corrected, plus 69 new ones. All 525 Old Testament references were retrieved and read against the KJV. Hebrew (Westminster Leningrad Codex) and Greek (Rahlfs LXX) texts were compared where wording or numbering is in question.
 
 | Measure                                        | Result                                               |
 | ---------------------------------------------- | ---------------------------------------------------- |
 | Entries                                        | 405 (336 audited, 69 added)                          |
-| Direct / Indirect                              | 214 / 191 (was 204 / 132)                            |
+| Direct / Indirect                              | 212 / 193 (was 204 / 132)                            |
 | Reclassified                                   | 25 (21 Direct to Indirect, 4 Indirect to Direct)     |
 | Content corrections                            | 19 entries                                           |
 | OT references read against source text         | 525 of 525                                           |
@@ -192,14 +192,14 @@ Two charts contain errors that should not be carried into the project.
 
 ## Quantitative analysis
 
-A logistic-regression classifier reproduces the Direct/Indirect labels with 83.2% out-of-fold accuracy (ROC AUC 0.89), against a 52.8% majority baseline: the labels are internally consistent. Unsupervised clustering does not recover them (adjusted Rand index 0.03). Model output prompted 3 corrections and 7 additions; every decision was made by manual review against the written criteria.
+A logistic-regression classifier reproduces the Direct/Indirect labels with 83.2% out-of-fold accuracy (ROC AUC 0.88), against a 52.3% majority baseline: the labels are internally consistent. Unsupervised clustering does not recover them (adjusted Rand index 0.03). Model output prompted 3 corrections and 7 additions; every decision was made by manual review against the written criteria.
 
 ### Setup
 
 | Item        | Value                                                                                                                                            |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Task        | Binary classification: Direct (1) vs Indirect (0)                                                                                                |
-| Data        | 405 entries: 214 Direct, 191 Indirect                                                                                                            |
+| Data        | 405 entries: 212 Direct, 193 Indirect                                                                                                            |
 | Features    | TF-IDF of the OT summary (1-2 grams, min\_df 2, sublinear tf, English stop words); one-hot book group (7 levels), NT-use type (5), category (11) |
 | Excluded    | classification\_basis (it defines the label), fulfilment text, verse references                                                                  |
 | Model       | Logistic regression, L2, C = 2.0, class\_weight balanced                                                                                         |
@@ -212,14 +212,14 @@ A logistic-regression classifier reproduces the Direct/Indirect labels with 83.2
 | ------------------------------ | -------- | -------- | ------- |
 | Majority class (always Direct) | 52.8%    | 0.35     | 0.50    |
 | Text-only logistic regression  | 75.3%    | 0.75     | 0.83    |
-| Full logistic regression       | 83.2%    | 0.83     | 0.89    |
+| Full logistic regression       | 83.2%    | 0.83     | 0.88    |
 
 Confusion matrix for the full model at threshold 0.5. Precision for Direct is 0.83 and recall 0.86.
 
 | Labelled \\ Predicted | Indirect | Direct |
 | --------------------- | -------- | ------ |
-| Indirect (191)        | 154      | 37     |
-| Direct (214)          | 31       | 183    |
+| Indirect (193)        | 156      | 37     |
+| Direct (212)          | 31       | 181    |
 
 ![ROC curves: full model AUC 0.89, text-only model AUC 0.83](src/assets/report/roc-curves.png)
 

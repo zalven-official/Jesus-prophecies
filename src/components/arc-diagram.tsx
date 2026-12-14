@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import type { Camera, Layout } from '@/lib/chart';
 import type { Prophecy } from '@/types/prophecy';
@@ -6,7 +13,7 @@ import type { Prophecy } from '@/types/prophecy';
 import { AmbientStars } from '@/components/ambient-stars';
 import { Finale } from '@/components/finale';
 import { ProphecyCard } from '@/components/prophecy-card';
-import { buildArcs, countByChapter } from '@/lib/arcs';
+import { buildArcs, countByChapter, TOTAL_CHAPTERS } from '@/lib/arcs';
 import { cameraAt, introLength } from '@/lib/camera-path';
 import {
   circle,
@@ -22,12 +29,26 @@ import { drawRipples, drawSky } from '@/lib/effects';
 import {
   ease,
   FEATURED,
+  heardLines,
   orderForIntro,
   progressOf,
   schedule,
   SOLO_LINES,
+  TOUCH,
   TRAVEL,
 } from '@/lib/intro';
+import {
+  chime,
+  chord,
+  follow,
+  hush,
+  isSoundOn,
+  isSoundReady,
+  release,
+  releaseAll,
+  rush,
+  setSound,
+} from '@/lib/sound';
 
 type ArcDiagramProps = {
   onIntroEnd: () => void;
@@ -36,8 +57,15 @@ type ArcDiagramProps = {
   prophecies: Prophecy[];
 };
 
+// How loud the later lines are beside the opening ones.
+const SOFT = 0.5;
+// About as many lines as are ever in the air at once.
+const CROWD = 150;
+
 type Hover = {
   prophecy: Prophecy;
+  // A tapped card stays put, so it can be scrolled.
+  touch: boolean;
   x: number;
   y: number;
 };
@@ -56,7 +84,10 @@ export function ArcDiagram({
   const timeRef = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const subtitleRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Hover | null>(null);
+  const [sound, setSoundState] = useState(isSoundOn);
+  const [ready, setReady] = useState(isSoundReady);
   const selected = hover?.prophecy ?? null;
   // Remembers which set of prophecies the ending is for, so filtering closes it.
   const [finaleFor, setFinaleFor] = useState<null | Prophecy[]>(null);
@@ -70,6 +101,7 @@ export function ArcDiagram({
   );
   const counts = useMemo(() => countByChapter(prophecies), [prophecies]);
   const steps = useMemo(() => schedule(arcs.length), [arcs]);
+  const heard = useMemo(() => heardLines(steps), [steps]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -102,14 +134,25 @@ export function ArcDiagram({
       camera,
       (index) =>
         playing ? ease(progressOf(steps[index], timeRef.current)) : 1,
-      (index) =>
-        index < SOLO_LINES &&
-        FEATURED.some(({ id }) => id === arcs[index].prophecy.id),
+      (index) => {
+        if (index < SOLO_LINES) {
+          return FEATURED.some(({ id }) => id === arcs[index].prophecy.id);
+        }
+
+        // A line that can be heard stands out until just after it lands.
+        const { duration, start } = steps[index];
+
+        return (
+          playing &&
+          heard.has(index) &&
+          timeRef.current < start + duration + 0.5
+        );
+      },
     );
     drawAxis(context, counts, layout, camera);
 
     if (playing) {
-      drawRipples(context, arcs, steps, timeRef.current, layout, camera);
+      drawRipples(context, arcs, steps, timeRef.current, layout, camera, heard);
     }
 
     if (!selected) return;
@@ -121,7 +164,43 @@ export function ArcDiagram({
     arcs
       .filter((arc) => arc.prophecy === selected)
       .forEach((arc) => strokeArc(context, arc, layout, camera, 1));
-  }, [arcs, counts, playing, selected, steps]);
+  }, [arcs, counts, heard, playing, selected, steps]);
+
+  // The card is tall, so it is placed by its measured size to stay on screen.
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const area = canvasRef.current;
+
+    if (!hover || !card || !area) return;
+
+    const { offsetHeight: height, offsetWidth: width } = card;
+    // Beside the pointer, on whichever side has room.
+    const left =
+      hover.x + 16 + width > area.clientWidth
+        ? hover.x - 16 - width
+        : hover.x + 16;
+    const top =
+      hover.y > area.clientHeight / 2 ? hover.y - 16 - height : hover.y + 16;
+
+    card.style.left = `${Math.max(left, 8)}px`;
+    card.style.top = `${Math.max(Math.min(top, area.clientHeight - height - 8), 8)}px`;
+  }, [hover]);
+
+  // The first click, tap or key press anywhere lets the sound start.
+  useEffect(() => {
+    const events = ['pointerup', 'keydown'];
+    const unlock = () => {
+      if (!isSoundOn()) return;
+
+      setSound(true);
+      setReady(isSoundReady());
+    };
+
+    events.forEach((name) => window.addEventListener(name, unlock));
+
+    return () =>
+      events.forEach((name) => window.removeEventListener(name, unlock));
+  }, []);
 
   useEffect(() => {
     draw();
@@ -145,10 +224,43 @@ export function ArcDiagram({
     let index = 0;
 
     const step = (now: number) => {
+      const before = timeRef.current;
       timeRef.current += Math.min((now - previous) / 1000, 0.1);
       previous = now;
 
       const time = timeRef.current;
+      let crowd = 0;
+
+      steps.forEach((line, number) => {
+        const share = progressOf(line, time);
+        const touch = line.start + line.duration * TOUCH;
+
+        if (number >= SOLO_LINES && share > 0 && share < TOUCH) crowd += 1;
+
+        // Silent, not started yet, or landed in an earlier frame.
+        if (!heard.has(number) || !share || touch <= before) return;
+
+        const { from, to } = arcs[number];
+        const level = number < SOLO_LINES ? 1 : SOFT;
+
+        if (touch > time) {
+          follow(
+            number,
+            ease(share),
+            from / TOTAL_CHAPTERS,
+            to / TOTAL_CHAPTERS,
+            level,
+          );
+          return;
+        }
+
+        // The same moment the ripple appears.
+        release(number);
+        chime(to / TOTAL_CHAPTERS, level);
+      });
+
+      if (crowd) rush(Math.min(crowd / CROWD, 1));
+
       const layout = layoutOf(canvas);
       const subtitle = subtitleRef.current?.offsetHeight ?? 0;
       // What is left above the subtitle, the buttons and the book strip.
@@ -175,6 +287,7 @@ export function ArcDiagram({
         frame = requestAnimationFrame(step);
       } else {
         cameraRef.current = HOME;
+        chord();
         setFinaleFor(prophecies);
         onIntroEnd();
       }
@@ -182,8 +295,11 @@ export function ArcDiagram({
 
     frame = requestAnimationFrame(step);
 
-    return () => cancelAnimationFrame(frame);
-  }, [arcs, draw, onIntroEnd, playing, prophecies, steps]);
+    return () => {
+      cancelAnimationFrame(frame);
+      releaseAll();
+    };
+  }, [arcs, draw, heard, onIntroEnd, playing, prophecies, steps]);
 
   const move = useCallback(
     (camera: Camera) => {
@@ -233,7 +349,7 @@ export function ArcDiagram({
     return () => canvas.removeEventListener('wheel', wheel);
   }, [closeFinale, move, onIntroEnd]);
 
-  const select = (px: number, py: number, layout: Layout) => {
+  const select = (px: number, py: number, layout: Layout, touch: boolean) => {
     const camera = cameraRef.current;
     const x = (px - camera.x) / camera.k;
     const y = (py - camera.y) / camera.k;
@@ -241,10 +357,7 @@ export function ArcDiagram({
     let best = 14 / camera.k;
 
     if (y <= layout.base) {
-      arcs.forEach((arc, index) => {
-        // Lines the opening has not reached yet cannot be pointed at.
-        if (playing && steps[index].start > timeRef.current) return;
-
+      arcs.forEach((arc) => {
         const shape = circle(arc, layout);
         const gap = Math.abs(
           Math.hypot(x - shape.x, y - shape.y) - shape.radius,
@@ -257,7 +370,7 @@ export function ArcDiagram({
       });
     }
 
-    setHover(nearest ? { prophecy: nearest, x: px, y: py } : null);
+    setHover(nearest ? { prophecy: nearest, touch, x: px, y: py } : null);
   };
 
   const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -275,7 +388,13 @@ export function ArcDiagram({
     event.currentTarget.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, { x, y });
     closeFinale();
-    select(x, y, layoutOf(event.currentTarget));
+
+    // No pop-ups during the opening: redrawing for them makes it stutter.
+    if (!playing) {
+      const touch = event.pointerType !== 'mouse';
+
+      select(x, y, layoutOf(event.currentTarget), touch);
+    }
   };
 
   const pointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -284,10 +403,10 @@ export function ArcDiagram({
     const before = pointers.current.get(event.pointerId);
 
     if (!before) {
-      // No pop-ups over the ending.
-      if (finale) return;
+      // No pop-ups during the opening or over the ending.
+      if (playing || finale) return;
 
-      select(next.x, next.y, layout);
+      select(next.x, next.y, layout, event.pointerType !== 'mouse');
       return;
     }
 
@@ -336,8 +455,6 @@ export function ArcDiagram({
     pointers.current.delete(event.pointerId);
   };
 
-  const card = hover && canvasRef.current;
-
   return (
     <figure className="relative m-0 min-h-0 flex-1 overflow-hidden">
       <canvas
@@ -371,6 +488,11 @@ export function ArcDiagram({
             >
               {narrated?.prophecy_title}
             </h2>
+            {sound && !ready ? (
+              <p className="mt-1 text-center text-xs text-neutral-400">
+                Tap anywhere for sound
+              </p>
+            ) : null}
           </div>
         ) : finale ? null : (
           <p className="px-4 py-2 text-center text-neutral-500">
@@ -380,18 +502,29 @@ export function ArcDiagram({
           </p>
         )}
       </figcaption>
-      {hover && card ? (
+      {hover ? (
         <div
-          className="pointer-events-none absolute z-10 w-80 max-w-[calc(100%-1rem)]"
+          className={`absolute z-10 max-h-[calc(100%-1rem)] w-lg max-w-[calc(100%-1rem)] ${
+            hover.touch
+              ? 'overflow-y-auto'
+              : 'pointer-events-none overflow-hidden'
+          }`}
+          ref={cardRef}
           role="tooltip"
-          style={{
-            left: Math.max(Math.min(hover.x + 16, card.clientWidth - 328), 8),
-            // Above the pointer in the lower half, below it in the upper half.
-            ...(hover.y > card.clientHeight / 2
-              ? { bottom: card.clientHeight - hover.y + 16 }
-              : { top: hover.y + 16 }),
-          }}
         >
+          {/* A tapped card can cover the whole chart, so it needs a way out. */}
+          {hover.touch ? (
+            <div className="sticky top-0 z-10 h-0 text-right">
+              <button
+                aria-label="Close card"
+                className="m-2 size-8 rounded-full border border-white/30 bg-neutral-900 text-sm"
+                onClick={() => setHover(null)}
+                type="button"
+              >
+                ✕
+              </button>
+            </div>
+          ) : null}
           <ProphecyCard prophecy={hover.prophecy} />
         </div>
       ) : null}
@@ -400,6 +533,7 @@ export function ArcDiagram({
           <button
             className={BUTTON}
             onClick={() => {
+              hush();
               cameraRef.current = HOME;
               setFinaleFor(prophecies);
               onIntroEnd();
@@ -422,6 +556,18 @@ export function ArcDiagram({
             ↻ Replay
           </button>
         )}
+        <button
+          aria-label="Sound"
+          aria-pressed={sound}
+          className={BUTTON}
+          onClick={() => {
+            setSound(!sound);
+            setSoundState(!sound);
+          }}
+          type="button"
+        >
+          {sound ? '🔊' : '🔇'}
+        </button>
         <button
           aria-label="Zoom out"
           className={BUTTON}
