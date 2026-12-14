@@ -5,9 +5,6 @@ type FinaleProps = {
   total: number;
 };
 
-/** The exponent in Peter Stoner's estimate for eight prophecies. */
-const EXPONENT = 17;
-
 /** The ending takes itself away after this long. */
 const SHOWN_FOR = 20_000;
 
@@ -15,8 +12,6 @@ const SHOWN_FOR = 20_000;
 const LEAVING_FOR = 1_400;
 
 export function Finale({ onClose, total }: FinaleProps) {
-  const exponent = useCountUp(EXPONENT);
-
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -38,7 +33,7 @@ export function Finale({ onClose, total }: FinaleProps) {
           className="finale-in text-xs tracking-[0.35em] text-neutral-400 uppercase"
           style={delay(0.2)}
         >
-          {total} prophecies · one person
+          {total} connections · one person
         </p>
         <h1
           className="finale-in mt-3 text-4xl leading-tight font-black sm:text-5xl"
@@ -46,16 +41,13 @@ export function Finale({ onClose, total }: FinaleProps) {
         >
           Jesus fulfills the Old Testament
         </h1>
-        <div className="finale-in mt-3" style={delay(1.4)}>
-          <p className="text-4xl font-black tabular-nums sm:text-5xl">
-            1 in 10<sup>{exponent}</sup>
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-neutral-300">
-            Peter Stoner&rsquo;s estimate of the chance that one man would
-            fulfill just 8 messianic prophecies. For 48, he put it at 1 in 10
-            <sup>157</sup>.
-          </p>
-        </div>
+        <p
+          className="finale-in mx-auto mt-3 max-w-md text-sm text-neutral-300"
+          style={delay(1.4)}
+        >
+          Direct and indirect links. Tap or hover over a line and check it for
+          yourself.
+        </p>
         <blockquote
           className="finale-in mx-auto mt-4 max-w-lg text-sm italic sm:text-base"
           style={delay(2.2)}
@@ -81,25 +73,4 @@ export function Finale({ onClose, total }: FinaleProps) {
 
 function delay(seconds: number) {
   return { animationDelay: `${seconds}s` };
-}
-
-function useCountUp(target: number) {
-  const [value, setValue] = useState(() =>
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      ? target
-      : 0,
-  );
-
-  useEffect(() => {
-    if (value >= target) return;
-
-    const timer = setTimeout(
-      () => setValue(value + 1),
-      value === 0 ? 2400 : 110,
-    );
-
-    return () => clearTimeout(timer);
-  }, [target, value]);
-
-  return value;
 }

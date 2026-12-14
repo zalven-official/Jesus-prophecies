@@ -22,22 +22,6 @@ export default function SourcesContent() {
         </h2>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong className="text-white">The probability figures</strong> are
-            from Peter W. Stoner,{' '}
-            <a
-              className={LINK}
-              href="https://sciencespeaks.dstoner.net/Christ_of_Prophecy.html"
-              rel="noreferrer"
-              target="_blank"
-            >
-              <cite>Science Speaks</cite>, chapter 3
-            </a>
-            : 1 in 10<sup>17</sup> for eight prophecies and 1 in 10
-            <sup>157</sup> for 48. The odds for the eight were estimated by
-            college classes and adjusted by Stoner. They are estimates, not
-            measurements.
-          </li>
-          <li>
             <strong className="text-white">The year gaps</strong> are estimates
             from traditional dates for when each book was written, counted to
             about AD 30. Many scholars date some books later. The report below
